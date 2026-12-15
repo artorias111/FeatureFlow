@@ -72,8 +72,16 @@ The `work/` directory contains Nextflow's intermediate files — you can ignore 
 
 ## Tools
 
-- [EarlGrey](https://github.com/TobyBaril/EarlGrey) — transposable element annotation and masking
-- [BRAKER4](https://github.com/Gaius-Augustus/BRAKER4) — structural gene annotation
-- [InterProScan](https://github.com/ebi-pf-team/interproscan) — functional domain annotation
+Versions are those used in the Polar2020 environments.
+
+- [EarlGrey](https://github.com/TobyBaril/EarlGrey) v6.3.2 — transposable element annotation and masking
+- [BRAKER4](https://github.com/Gaius-Augustus/BRAKER4) v0.5.0-beta — structural gene annotation
+- [InterProScan](https://github.com/ebi-pf-team/interproscan) v5.70-102.0 — functional domain annotation
 - [AGAT](https://github.com/NBISweden/AGAT) — GFF parsing and merging
-- [BUSCO](https://gitlab.com/ezlab/busco) — annotation completeness
+- [BUSCO](https://gitlab.com/ezlab/busco) v5.8.3 — annotation completeness
+
+---
+
+## License
+
+MIT, see `LICENSE`.
