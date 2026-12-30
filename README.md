@@ -1,86 +1,86 @@
 # FeatureFlow
 
-Automated genome annotation pipeline: repeat masking → structural annotation → functional annotation. Runs on the Polar2020 cluster.
+Genome annotation pipeline in Nextflow. Runs repeat masking, structural annotation and functional annotation on a genome assembly (get your genome assembly [here](https://github.com/artorias111/simple-asm)).
 
----
+- Repeat masking and TE annotation with EarlGrey.
+- Gene and ncRNA prediction with BRAKER4. RNA-seq is optional.
+- Functional annotation with InterProScan.
 
-## Quick Start
+Used by 4 researchers in two labs. Takes about 4 days per genome, used to take up to 2 weeks.
 
-**1. Copy the params template**
+## Workflow
+
+```mermaid
+flowchart TB
+    asm[/genome assembly/] --> mask["<b>Repeat masking</b><br/>EarlGrey"]
+    mask -- masked genome --> genes["<b>Structural annotation</b><br/>BRAKER4"]
+    rna[/"RNA-seq (optional)"/] -.-> genes
+    prot[/protein reference/] --> genes
+    genes -- proteins --> func["<b>Functional annotation</b><br/>InterProScan"]
+    func --> merge["<b>Merge</b><br/>AGAT"]
+    genes -- gene models --> merge
+    merge --> out[/annotated GFF3/]
+```
+
+## Quick start
+
+1. Copy the params template.
+
 ```bash
 cp params_template.yaml params.yaml
 ```
 
-**2. Fill in your params.yaml**
+2. Fill in `params.yaml`. Leave the rest as `null` if you don't have them.
+
 ```yaml
-species_id: "MySpecies1"              # a short label for your species
-genome_assembly: "/path/to/genome.fasta"  # not needed if using gene_annotation_gff + transcript_aa_fasta
-
-# Optional — leave as null if you don't have these
-masked_genome: null        # skip repeat masking if you already have a masked genome
-rna_reads: null            # directory containing R1/R2 fastq files
-bam: null                  # pre-aligned RNA-seq BAM (use instead of rna_reads)
-gene_annotation_gff: null  # skip straight to functional annotation if you already have a GFF
-transcript_aa_fasta: null  # required alongside gene_annotation_gff above
-
-busco_lineage: "eukaryota_odb12"
+species_id: "my_fish"
+genome_assembly: "/path/to/genome.fasta"
+rna_reads: "/path/to/rnaseq_dir"        # optional, directory with R1/R2 fastq files
+busco_lineage: "actinopterygii_odb12"
 nthreads: 16
 ```
 
-**3. Run**
+3. Run
+
 ```bash
 nextflow run artorias111/FeatureFlow -params-file params.yaml
 ```
 
-Results will appear in the `results/` directory.
+`nextflow.config` holds hardcoded paths to the tools and databases on our lab's cluster. To run elsewhere, point these paths to your own installs. The default `protein_ref` is for fish.
 
----
+## Run modes
 
-## Run Modes
+The pipeline picks what to run based on the inputs. There are no mode flags.
 
-The pipeline figures out what to run based on what you provide. You don't need to set any mode flags.
-
-| What you provide | What the pipeline does |
+| Input | Runs |
 |---|---|
-| `genome_assembly` | Full pipeline: mask genome → structural annotation (protein-only) → functional annotation |
-| + `rna_reads` or `bam` | Same as above but uses RNA evidence in structural annotation |
-| + `masked_genome` | Skips repeat masking, uses your masked genome directly |
-| `gene_annotation_gff` + `transcript_aa_fasta` (no genome needed) | Skips everything, runs functional annotation only |
+| `genome_assembly` | full pipeline, protein-only evidence |
+| + `rna_reads` or `bam` | full pipeline, RNA-seq and protein evidence |
+| + `masked_genome` | skips repeat masking |
+| `gene_annotation_gff` + `transcript_aa_fasta` | functional annotation only, no genome needed |
 
----
+BAM files must be coordinate-sorted. For multiple BAMs, use a glob: `bam: "/path/to/rnaseq/*.bam"`.
 
-## Output
+## Outputs
 
-Results are in `results/`, organized by tool:
+Results are in `results/`.
 
-- `results/EarlGrey/` — repeat-masked genome and TE annotations
-- `results/Braker4/` — structural annotation (GFF3 + protein sequences)
-- `results/InterPro/` — functional domain annotations
-- `results/BUSCO/` — annotation completeness assessment
-
-The `work/` directory contains Nextflow's intermediate files — you can ignore it.
-
----
-
-## Notes
-
-- Do not edit `nextflow.config`. It contains hardcoded paths to Polar2020's shared dependencies (Dfam, InterProScan, Singularity caches, etc.).
-- BAM files must be coordinate-sorted. If you have multiple BAMs, you can use a glob: `bam: "/path/to/rnaseq/*.bam"`.
-- If you leave both `rna_reads` and `bam` as null, BRAKER4 will run in protein-only mode.
-
----
+| Directory | Contents |
+|---|---|
+| `merged_gene_annotations/` | final GFF3, with InterPro descriptions added |
+| `EarlGrey/` | masked genome, transposable element annotations |
+| `Braker4/` | gene models (GFF3), protein sequences, BUSCO completeness |
+| `InterPro/` | protein domains (GFF3 and TSV) |
+| `agat/` | gene models with functional annotations, summary report |
 
 ## Tools
 
-Versions are those used in the Polar2020 environments.
-
-- [EarlGrey](https://github.com/TobyBaril/EarlGrey) v6.3.2 — transposable element annotation and masking
-- [BRAKER4](https://github.com/Gaius-Augustus/BRAKER4) v0.5.0-beta — structural gene annotation
-- [InterProScan](https://github.com/ebi-pf-team/interproscan) v5.70-102.0 — functional domain annotation
-- [AGAT](https://github.com/NBISweden/AGAT) — GFF parsing and merging
-- [BUSCO](https://gitlab.com/ezlab/busco) v5.8.3 — annotation completeness
-
----
+| Tool | Version | Does |
+|---|---|---|
+| [EarlGrey](https://github.com/TobyBaril/EarlGrey) | 6.3.2 | transposable element annotation and masking |
+| [BRAKER4](https://github.com/Gaius-Augustus/BRAKER4) | 0.5.0-beta | gene prediction |
+| [InterProScan](https://github.com/ebi-pf-team/interproscan) | 5.70-102.0 | protein domains |
+| [AGAT](https://github.com/NBISweden/AGAT) | | GFF parsing and merging |
 
 ## License
 
